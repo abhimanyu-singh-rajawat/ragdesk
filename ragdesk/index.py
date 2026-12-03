@@ -28,7 +28,7 @@ def embedder():
             _embedder = SentenceTransformer(settings.embed_model, device=dev)
             if dev == "cuda":
                 _embedder.half()
-            _embedder.max_seq_length = 1024
+            _embedder.max_seq_length = min(1024, _embedder.max_seq_length or 512)
         return _embedder
 
 

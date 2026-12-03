@@ -38,7 +38,7 @@ def _same_scope(url, origin, prefix):
         return False
     if Path(p.path).suffix.lower() in SKIP_EXT:
         return False
-    return p.path.startswith(prefix)
+    return p.path.startswith(prefix) or p.path + "/" == prefix
 
 
 def _html_to_markdown(soup):
@@ -79,19 +79,23 @@ def crawl(start_url, dest_dir: Path, max_pages=300, delay=0.25, timeout=15, on_p
     Writes one .md file per page into dest_dir (flat) and returns
     [(url, Path, title)] for pages saved, plus a list of {url, error} failures.
     """
-    start_url = start_url.rstrip("/") or start_url
+    sess = requests.Session()
+    sess.headers["User-Agent"] = UA
+    try:
+        start_url = sess.get(start_url, timeout=timeout, allow_redirects=True).url
+    except Exception:
+        pass
     origin_parts = urlparse(start_url)
     origin = origin_parts.netloc
     prefix = origin_parts.path or "/"
     if not prefix.endswith("/"):
-        prefix = prefix.rsplit("/", 1)[0] + "/"
+        last = prefix.rsplit("/", 1)[-1]
+        prefix = prefix.rsplit("/", 1)[0] + "/" if "." in last else prefix + "/"
     rp = _robots(start_url)
 
     seen = {start_url}
     queue = [start_url]
     saved, errors, used_names = [], [], set()
-    sess = requests.Session()
-    sess.headers["User-Agent"] = UA
 
     while queue and len(saved) < max_pages:
         url = queue.pop(0)
@@ -122,6 +126,7 @@ def crawl(start_url, dest_dir: Path, max_pages=300, delay=0.25, timeout=15, on_p
 
         for a in soup.find_all("a", href=True):
             nxt, _ = urldefrag(urljoin(url, a["href"]))
+            nxt = nxt.rstrip("/")
             if nxt not in seen and _same_scope(nxt, origin, prefix):
                 seen.add(nxt)
                 queue.append(nxt)
