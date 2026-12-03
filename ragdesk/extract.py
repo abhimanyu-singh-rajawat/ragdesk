@@ -152,23 +152,16 @@ def extract(path):
 
 
 def chunk_text(text, words=None, overlap=None):
-    """Pack paragraphs into ~`words`-word windows with a word overlap."""
-    words = words or settings.chunk_words
-    overlap = overlap if overlap is not None else settings.chunk_overlap
-    paras = [p.split() for p in re.split(r"\n\s*\n", text) if p.strip()]
-    units = []
-    for w in paras:
-        step = max(1, words - overlap)
-        for i in range(0, len(w), step):
-            units.append(w[i:i + words])
-            if i + words >= len(w):
-                break
-    chunks, cur = [], []
-    for u in units:
-        if cur and len(cur) + len(u) > words:
-            chunks.append(" ".join(cur))
-            cur = cur[-overlap:] if overlap else []
-        cur = cur + u
-    if cur:
-        chunks.append(" ".join(cur))
-    return [c for c in chunks if len(c) >= 20]
+    """Split text into `words`-word windows with a `overlap`-word overlap."""
+    words = max(1, words or settings.chunk_words)
+    overlap = max(0, min(overlap if overlap is not None else settings.chunk_overlap, words - 1))
+    tokens = text.split()
+    if not tokens:
+        return []
+    step = max(1, words - overlap)
+    chunks = []
+    for start in range(0, len(tokens), step):
+        chunks.append(" ".join(tokens[start:start + words]))
+        if start + words >= len(tokens):
+            break
+    return chunks
