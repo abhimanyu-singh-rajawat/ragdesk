@@ -13,10 +13,11 @@ from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel
 
 from . import __version__
+from . import sources as source_store
 from .config import ROOT, settings
 from .extract import ocr_available, ocr_image
 from .index import embed, index
-from .ingest import jobs, save_uploads, start_job
+from .ingest import jobs, save_uploads, start_job, start_url_job
 from .llm import build_messages, ping, stream_chat
 
 app = FastAPI(title="Ragdesk", version=__version__)
@@ -64,6 +65,40 @@ async def upload(files: List[UploadFile] = File(...), collection: str = Form("Ge
     if not paths:
         raise HTTPException(400, "no supported files (pdf, docx, pptx, ppt, txt, md, images, zip)")
     return start_job(collection, paths)
+
+
+class SourceRequest(BaseModel):
+    url: str
+    collection: str = "General"
+    max_pages: int = 300
+
+
+@app.get("/api/sources")
+def list_sources(_=Depends(auth)):
+    return {"sources": source_store.list_sources()}
+
+
+@app.post("/api/sources")
+def add_source(req: SourceRequest, _=Depends(auth)):
+    url = req.url.strip()
+    if not url.lower().startswith(("http://", "https://")):
+        raise HTTPException(400, "enter a full URL, e.g. https://docs.example.com")
+    max_pages = max(1, min(req.max_pages or 300, 2000))
+    return start_url_job(req.collection, url, max_pages)
+
+
+@app.post("/api/sources/{sid}/sync")
+def sync_source(sid: str, _=Depends(auth)):
+    rec = source_store.get(sid)
+    if not rec:
+        raise HTTPException(404, "source not found")
+    return start_url_job(rec["collection"], rec["start_url"], rec["max_pages"])
+
+
+@app.delete("/api/sources/{sid}")
+def delete_source(sid: str, _=Depends(auth)):
+    source_store.remove(sid)
+    return {"removed": True}
 
 
 @app.get("/api/jobs/{jid}")

@@ -79,6 +79,16 @@ code { font-family: var(--mono); font-size: .88em; }
 .sidebar .field { background: var(--bg); }
 .mono { font-family: var(--mono); font-size: 13px; }
 
+.url-sync { margin-top: 4px; font-size: 13px; }
+.url-sync summary { cursor: pointer; padding: 6px 2px; color: var(--text-2); font-weight: 500; list-style: none; }
+.url-sync summary::-webkit-details-marker { display: none; }
+.url-sync summary:hover { color: var(--text); }
+.url-sync form { display: flex; flex-direction: column; gap: 6px; padding: 4px 2px 6px; }
+.source-list { display: flex; flex-direction: column; gap: 6px; }
+.source-row { display: flex; align-items: center; gap: 6px; background: var(--surface); border: 1px solid var(--line); border-radius: 9px; padding: 7px 9px; }
+.source-main { display: flex; flex-direction: column; gap: 1px; min-width: 0; flex: 1; font-size: 12.5px; }
+.source-main span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
 .side-label { margin: 14px 8px 2px; font-size: 12px; font-weight: 500; color: var(--text-3); letter-spacing: .02em; display: flex; gap: 6px; }
 .library { flex: 1; overflow-y: auto; margin: 0 -4px; padding: 0 4px; min-height: 60px; }
 .coll-head { display: flex; align-items: center; gap: 6px; width: 100%; padding: 6px 8px; border-radius: 8px; font-size: 14px; font-weight: 500; text-align: left; }

@@ -40,6 +40,17 @@
     <datalist id="collectionList"></datalist>
     <div id="jobs"></div>
 
+    <details class="url-sync">
+      <summary>Add from a website</summary>
+      <form id="sourceForm">
+        <input class="field" id="sourceUrl" type="url" placeholder="https://docs.example.com" required>
+        <input class="field" id="sourceCollection" list="collectionList" placeholder="Collection name (optional)">
+        <input class="field" id="sourceMaxPages" type="number" min="1" max="2000" placeholder="Max pages (default 300)">
+        <button class="btn" type="submit">Crawl site</button>
+      </form>
+      <div id="sourceList" class="source-list"></div>
+    </details>
+
     <div class="side-label">Library <span id="docCount"></span></div>
     <input class="field search" id="docSearch" placeholder="Filter…">
     <div id="library" class="library"></div>

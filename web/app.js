@@ -123,7 +123,7 @@ async function pollJob(id) {
   for (;;) {
     const j = await (await api("/api/jobs/" + id)).json();
     activeJobs.set(id, j); renderJobs();
-    if (j.status === "done") { refreshLibrary(); refreshStatus(); setTimeout(() => { activeJobs.delete(id); renderJobs(); }, j.errors.length ? 15000 : 5000); return; }
+    if (j.status === "done") { refreshLibrary(); refreshStatus(); refreshSources(); setTimeout(() => { activeJobs.delete(id); renderJobs(); }, j.errors.length ? 15000 : 5000); return; }
     await new Promise((r) => setTimeout(r, 1500));
   }
 }
@@ -149,6 +149,42 @@ $("#fileInput").onchange = (e) => { upload([...e.target.files]); e.target.value 
 ["dragenter", "dragover"].forEach((ev) => dz.addEventListener(ev, (e) => { e.preventDefault(); dz.classList.add("drag"); }));
 ["dragleave", "drop"].forEach((ev) => dz.addEventListener(ev, (e) => { e.preventDefault(); dz.classList.remove("drag"); }));
 dz.addEventListener("drop", (e) => upload([...e.dataTransfer.files]));
+
+/* ---------- website sources */
+async function refreshSources() {
+  try {
+    const d = await (await api("/api/sources")).json();
+    const box = $("#sourceList"); box.innerHTML = "";
+    for (const s of d.sources) {
+      const synced = s.last_synced ? new Date(s.last_synced * 1000).toLocaleString() : "never";
+      const row = el("div", "source-row",
+        `<div class="source-main"><b>${esc(s.collection)}</b><span class="muted" title="${esc(s.start_url)}">${esc(s.start_url)}</span><span class="muted">${s.pages} page(s) · synced ${synced}</span></div>`);
+      const sync = el("button", "icon-btn", "⟳"); sync.title = "Re-sync now";
+      sync.onclick = async () => { sync.disabled = true; try { const j = await (await api(`/api/sources/${s.id}/sync`, { method: "POST" })).json(); activeJobs.set(j.id, j); renderJobs(); pollJob(j.id); } finally { sync.disabled = false; } };
+      const del = el("button", "icon-btn del", "✕"); del.title = "Stop tracking this site";
+      del.onclick = async () => { if (!confirm(`Stop tracking ${s.start_url}? Already-ingested pages stay in the library.`)) return; await api(`/api/sources/${s.id}`, { method: "DELETE" }); refreshSources(); };
+      row.append(sync, del); box.appendChild(row);
+    }
+  } catch {}
+}
+$("#sourceForm").onsubmit = async (e) => {
+  e.preventDefault();
+  const url = $("#sourceUrl").value.trim();
+  const collection = $("#sourceCollection").value.trim() || "General";
+  const maxPages = +$("#sourceMaxPages").value || 300;
+  if (!url) return;
+  const tmpId = "src" + Date.now();
+  activeJobs.set(tmpId, { id: tmpId, collection, total: 0, done: 0, status: "queued", current: `Crawling ${url}…`, errors: [] });
+  renderJobs();
+  try {
+    const j = await (await api("/api/sources", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ url, collection, max_pages: maxPages }) })).json();
+    activeJobs.delete(tmpId); activeJobs.set(j.id, j); pollJob(j.id);
+    $("#sourceUrl").value = ""; refreshSources();
+  } catch (err) {
+    activeJobs.set(tmpId, { ...activeJobs.get(tmpId), status: "done", current: "", errors: [{ file: url, error: err.message }] });
+    renderJobs(); setTimeout(() => { activeJobs.delete(tmpId); renderJobs(); }, 15000);
+  }
+};
 
 /* ---------- image attachment */
 function setImage(file) {
@@ -399,7 +435,7 @@ $("#gateForm").onsubmit = async (e) => {
 
 /* ---------- boot */
 async function boot() {
-  try { await refreshStatus(); await refreshLibrary(); } catch {}
+  try { await refreshStatus(); await refreshLibrary(); await refreshSources(); } catch {}
 }
 boot();
 setInterval(refreshStatus, 30000);
