@@ -15,7 +15,7 @@
 
 Everything is configurable: the language model, the embedding model, chunking, OCR languages, the app's name and the assistant's instructions. The code is small and plain Python/JS, so it's easy to fork and adapt.
 
-- **Upload anything**: PDF, DOCX, PPTX/PPT, TXT/MD, images, or a `.zip` of whole folders. Scanned pages and photos are OCR'd automatically.
+- **Upload anything**: PDF, DOCX, PPTX/PPT, TXT/MD, saved HTML pages, images, or a `.zip` of whole folders. Scanned pages and photos are OCR'd automatically.
 - **Collections**: group documents (e.g. *HR policies*, *Product manuals*) and search one or all of them.
 - **Cited answers**: numbered citations open the source passage, so you can check every answer.
 - **Image questions**: attach or paste a photo of a question; the text is read with OCR (or sent straight to a vision model).
@@ -213,7 +213,7 @@ Your documents now show up in Ragdesk's library, ready to ask questions about.
 - **In the app**: drag files or a `.zip` onto the sidebar and optionally name a collection. Processing runs in the background with a progress bar. Uploading a file with the same name replaces it.
 - **Hundreds of documents**: see [Part C](#part-c-optional-processing-lots-of-documents-on-kaggle).
 
-Supported: `.pdf .docx .pptx .ppt .txt .md .png .jpg .jpeg .webp .bmp .zip` (plus code files). `.ppt` requires LibreOffice (`soffice`) on your PATH.
+Supported: `.pdf .docx .pptx .ppt .txt .md .html .htm .png .jpg .jpeg .webp .bmp .zip` (plus code files). `.ppt` requires LibreOffice (`soffice`) on your PATH. Saved HTML is parsed as text without executing scripts or applying styles.
 
 ## Asking questions about images
 

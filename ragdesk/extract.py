@@ -7,7 +7,7 @@ from pathlib import Path
 
 from .config import settings
 
-SUPPORTED = {".pdf", ".docx", ".pptx", ".ppt", ".txt", ".md", ".py", ".java", ".c", ".cpp",
+SUPPORTED = {".pdf", ".docx", ".pptx", ".ppt", ".txt", ".md", ".html", ".htm", ".py", ".java", ".c", ".cpp",
              ".png", ".jpg", ".jpeg", ".webp", ".bmp"}
 IMAGE_EXT = {".png", ".jpg", ".jpeg", ".webp", ".bmp"}
 MIN_PAGE_CHARS = 50      # below this, a PDF page is treated as scanned
@@ -124,6 +124,22 @@ def _ppt(path):
         yield from _pptx(Path(tmp) / (Path(path).stem + ".pptx"))
 
 
+def _html(path):
+    from bs4 import BeautifulSoup
+    # Let the parser detect the encoding from the saved HTML, not the OS locale.
+    soup = BeautifulSoup(Path(path).read_bytes(), "html.parser")
+    for tag in soup.select("head, script, style, template, noscript, [hidden]"):
+        tag.decompose()
+    body = soup.body or soup
+    # Keep adjacent inline text intact and separate block-level text.
+    for tag in body.find_all(["br", "p", "div", "h1", "h2", "h3", "h4", "h5", "h6",
+                              "li", "td", "th", "tr", "section", "article", "pre"]):
+        tag.insert_before("\n")
+        tag.insert_after("\n")
+    text = re.sub(r"\s+", " ", body.get_text()).strip()
+    yield 1, text, "text"
+
+
 def _raw(path):
     yield 1, Path(path).read_text(encoding="utf-8", errors="ignore"), "text"
 
@@ -141,6 +157,8 @@ def extract(path):
         fn = _pptx
     elif ext == ".ppt":
         fn = _ppt
+    elif ext in {".html", ".htm"}:
+        fn = _html
     elif ext in SUPPORTED:
         fn = _raw
     else:
