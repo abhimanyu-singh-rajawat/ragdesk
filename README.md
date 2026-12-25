@@ -213,7 +213,7 @@ Your documents now show up in Ragdesk's library, ready to ask questions about.
 - **In the app**: drag files or a `.zip` onto the sidebar and optionally name a collection. Processing runs in the background with a progress bar. Uploading a file with the same name replaces it.
 - **Hundreds of documents**: see [Part C](#part-c-optional-processing-lots-of-documents-on-kaggle).
 
-Supported: `.pdf .docx .pptx .ppt .txt .md .png .jpg .jpeg .webp .bmp .zip` (plus code files). `.ppt` requires LibreOffice (`soffice`) on your PATH.
+Supported: `.pdf .docx .pptx .ppt .txt .md .csv .xlsx .png .jpg .jpeg .webp .bmp .zip` (plus code files). `.ppt` requires LibreOffice (`soffice`) on your PATH. Spreadsheets use the first nonempty row as column headers; CSV files should be UTF-8 (with or without a BOM). XLSX formulas use cached values, not recalculation.
 
 ## Asking questions about images
 

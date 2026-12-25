@@ -1,4 +1,5 @@
 """Turn documents into page-level text records. Digital text first, OCR as fallback."""
+import csv
 import re
 import shutil
 import subprocess
@@ -7,7 +8,7 @@ from pathlib import Path
 
 from .config import settings
 
-SUPPORTED = {".pdf", ".docx", ".pptx", ".ppt", ".txt", ".md", ".py", ".java", ".c", ".cpp",
+SUPPORTED = {".pdf", ".docx", ".pptx", ".ppt", ".txt", ".md", ".py", ".java", ".c", ".cpp", ".csv", ".xlsx",
              ".png", ".jpg", ".jpeg", ".webp", ".bmp"}
 IMAGE_EXT = {".png", ".jpg", ".jpeg", ".webp", ".bmp"}
 MIN_PAGE_CHARS = 50      # below this, a PDF page is treated as scanned
@@ -124,6 +125,44 @@ def _ppt(path):
         yield from _pptx(Path(tmp) / (Path(path).stem + ".pptx"))
 
 
+def _table_lines(rows):
+    """Use the first nonempty row as headers, retaining context for each value."""
+    headers = None
+    for row in rows:
+        values = ["" if cell is None else str(cell).strip() for cell in row]
+        if not any(values):
+            continue
+        if headers is None:
+            headers = values
+            continue
+        fields = []
+        for i, value in enumerate(values):
+            if not value:
+                continue
+            label = (headers[i] if i < len(headers) else "") or f"Column {i + 1}"
+            fields.append(f"{label}: {value}")
+        if fields:
+            yield " | ".join(fields)
+
+
+def _csv(path):
+    with open(path, encoding="utf-8-sig", newline="") as f:
+        yield 1, "\n".join(_table_lines(csv.reader(f))), "text"
+
+
+def _xlsx(path):
+    from openpyxl import load_workbook
+
+    book = load_workbook(path, read_only=True, data_only=True)
+    try:
+        for i, sheet in enumerate(book.worksheets, 1):
+            text = "\n".join(_table_lines(sheet.iter_rows(values_only=True)))
+            if text:
+                yield i, f"Sheet: {sheet.title}\n{text}", "text"
+    finally:
+        book.close()
+
+
 def _raw(path):
     yield 1, Path(path).read_text(encoding="utf-8", errors="ignore"), "text"
 
@@ -141,6 +180,10 @@ def extract(path):
         fn = _pptx
     elif ext == ".ppt":
         fn = _ppt
+    elif ext == ".csv":
+        fn = _csv
+    elif ext == ".xlsx":
+        fn = _xlsx
     elif ext in SUPPORTED:
         fn = _raw
     else:
